@@ -1,0 +1,8 @@
+.env
+!.env.example
+node_modules
+dist/
+.vercel/
+.vercel
+supabase/.temp/
+.claude/scheduled_tasks.lock
