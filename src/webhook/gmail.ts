@@ -199,7 +199,16 @@ export async function processGmailNotification(
   }
 
   const payload = rawBody as PubSubPayload;
-  const notification = decodePubSubData(payload.message.data);
+  let notification: GmailNotification;
+  try {
+    notification = decodePubSubData(payload.message.data);
+  } catch (err) {
+    console.error(
+      "[webhook:gmail] Rejected: failed to decode PubSub data",
+      err,
+    );
+    return;
+  }
   const { emailAddress, historyId } = notification;
   const newHistoryId = String(historyId);
 
