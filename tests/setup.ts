@@ -7,17 +7,17 @@
  */
 
 const REQUIRED_ENV_VARS = [
-  'SUPABASE_URL',
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'JWT_SECRET',
-  'ENCRYPTION_KEY',
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "JWT_SECRET",
+  "ENCRYPTION_KEY",
 ];
 
 for (const key of REQUIRED_ENV_VARS) {
   if (!process.env[key]) {
     throw new Error(
       `[test setup] Missing required env var: ${key}. ` +
-      'Add it to .env or .env.test before running the test suite.',
+        "Add it to .env or .env.test before running the test suite.",
     );
   }
 }

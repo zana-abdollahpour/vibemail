@@ -1,17 +1,17 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 // ── Mock request factory ─────────────────────────────────────────────────────
 
 export function mockReq(options: {
-  method?:  string;
-  body?:    unknown;
-  query?:   Record<string, string | string[]>;
+  method?: string;
+  body?: unknown;
+  query?: Record<string, string | string[]>;
   headers?: Record<string, string>;
 }): VercelRequest {
   return {
-    method:  options.method  ?? 'GET',
-    body:    options.body    ?? undefined,
-    query:   options.query   ?? {},
+    method: options.method ?? "GET",
+    body: options.body ?? undefined,
+    query: options.query ?? {},
     headers: options.headers ?? {},
     cookies: {},
   } as unknown as VercelRequest;
@@ -21,9 +21,9 @@ export function mockReq(options: {
 
 export interface ResponseState {
   statusCode: number;
-  body:       unknown;
-  location:   string | null;
-  ended:      boolean;
+  body: unknown;
+  location: string | null;
+  ended: boolean;
 }
 
 /**
@@ -39,25 +39,33 @@ export interface ResponseState {
 export function mockRes(): { state: ResponseState; res: VercelResponse } {
   const state: ResponseState = {
     statusCode: 200,
-    body:       undefined,
-    location:   null,
-    ended:      false,
+    body: undefined,
+    location: null,
+    ended: false,
   };
 
   const res = new Proxy({} as VercelResponse, {
     get(_target, prop: string) {
       switch (prop) {
-        case 'status':
-          return (code: number) => { state.statusCode = code; return res; };
-        case 'json':
-          return (body: unknown) => { state.body = body; state.ended = true; };
-        case 'end':
-          return () => { state.ended = true; };
-        case 'redirect':
+        case "status":
+          return (code: number) => {
+            state.statusCode = code;
+            return res;
+          };
+        case "json":
+          return (body: unknown) => {
+            state.body = body;
+            state.ended = true;
+          };
+        case "end":
+          return () => {
+            state.ended = true;
+          };
+        case "redirect":
           return (code: number, url: string) => {
             state.statusCode = code;
-            state.location   = url;
-            state.ended      = true;
+            state.location = url;
+            state.ended = true;
           };
         default:
           return () => res;

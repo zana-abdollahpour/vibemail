@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { errorResponse, handleError } from "../../src/middleware/error";
-import { renewExpiringWatches } from "../../src/cron/renew-watch";
+import { renewExpiringWatches } from "../../src/cron/renewWatch";
 
 /**
  * GET /api/cron/renew-watch

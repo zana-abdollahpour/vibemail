@@ -9,11 +9,11 @@
  *   - Errors from processGmailNotification are caught (200 already sent)
  */
 
-import handler from '../../api/webhook/gmail';
-import * as webhookModule from '../../src/webhook/gmail';
-import { mockReq, mockRes } from '../helpers/request';
+import handler from "../../api/webhook/gmail";
+import * as webhookModule from "../../src/webhook/gmail";
+import { mockReq, mockRes } from "../helpers/request";
 
-jest.mock('../../src/webhook/gmail', () => ({
+jest.mock("../../src/webhook/gmail", () => ({
   processGmailNotification: jest.fn(),
 }));
 
@@ -21,46 +21,51 @@ const mockProcess = jest.mocked(webhookModule.processGmailNotification);
 
 const VALID_PAYLOAD = {
   message: {
-    data:        Buffer.from(JSON.stringify({ emailAddress: 'test@example.com', historyId: 12345 })).toString('base64'),
-    messageId:   'msg-id-001',
+    data: Buffer.from(
+      JSON.stringify({ emailAddress: "test@example.com", historyId: 12345 }),
+    ).toString("base64"),
+    messageId: "msg-id-001",
     publishTime: new Date().toISOString(),
   },
-  subscription: 'projects/test/subscriptions/vibemail-sub',
+  subscription: "projects/test/subscriptions/vibemail-sub",
 };
 
 beforeEach(() => {
   mockProcess.mockResolvedValue();
 });
 
-describe('POST /webhook/gmail — API entry point', () => {
-
+describe("POST /webhook/gmail — API entry point", () => {
   // ── Method guard ───────────────────────────────────────────────────────────
 
-  it('405 — rejects GET requests', async () => {
+  it("405 — rejects GET requests", async () => {
     const { state, res } = mockRes();
-    await handler(mockReq({ method: 'GET' }), res);
+    await handler(mockReq({ method: "GET" }), res);
     expect(state.statusCode).toBe(405);
-    expect((state.body as { error: { code: string } }).error.code).toBe('METHOD_NOT_ALLOWED');
+    expect((state.body as { error: { code: string } }).error.code).toBe(
+      "METHOD_NOT_ALLOWED",
+    );
   });
 
-  it('405 — rejects DELETE requests', async () => {
+  it("405 — rejects DELETE requests", async () => {
     const { state, res } = mockRes();
-    await handler(mockReq({ method: 'DELETE' }), res);
+    await handler(mockReq({ method: "DELETE" }), res);
     expect(state.statusCode).toBe(405);
   });
 
   // ── Acknowledge-first pattern ──────────────────────────────────────────────
 
-  it('sends HTTP 200 before processGmailNotification resolves (ack-first)', async () => {
+  it("sends HTTP 200 before processGmailNotification resolves (ack-first)", async () => {
     // processGmailNotification is a long-running promise that never resolves
     // until we manually release it — the handler must still return 200 immediately.
     let releaseProcess!: () => void;
-    const processPending = new Promise<void>(resolve => { releaseProcess = resolve; });
+    const processPending = new Promise<void>((resolve) => {
+      releaseProcess = resolve;
+    });
     mockProcess.mockReturnValue(processPending);
 
     const { state, res } = mockRes();
     await handler(
-      mockReq({ method: 'POST', query: { token: 'tok' }, body: VALID_PAYLOAD }),
+      mockReq({ method: "POST", query: { token: "tok" }, body: VALID_PAYLOAD }),
       res,
     );
 
@@ -75,44 +80,55 @@ describe('POST /webhook/gmail — API entry point', () => {
 
   // ── processGmailNotification invocation ───────────────────────────────────
 
-  it('calls processGmailNotification with the request body', async () => {
+  it("calls processGmailNotification with the request body", async () => {
     const { res } = mockRes();
     await handler(
-      mockReq({ method: 'POST', query: { token: 'secret_token' }, body: VALID_PAYLOAD }),
+      mockReq({
+        method: "POST",
+        query: { token: "secret_token" },
+        body: VALID_PAYLOAD,
+      }),
       res,
     );
 
     // Allow the fire-and-forget promise to flush
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
 
-    expect(mockProcess).toHaveBeenCalledWith(VALID_PAYLOAD, 'secret_token');
+    expect(mockProcess).toHaveBeenCalledWith(VALID_PAYLOAD, "secret_token");
   });
 
-  it('passes the token query param as the second argument', async () => {
+  it("passes the token query param as the second argument", async () => {
     const { res } = mockRes();
     await handler(
-      mockReq({ method: 'POST', query: { token: 'my_verification_token' }, body: {} }),
+      mockReq({
+        method: "POST",
+        query: { token: "my_verification_token" },
+        body: {},
+      }),
       res,
     );
 
-    await new Promise(resolve => setImmediate(resolve));
-    expect(mockProcess).toHaveBeenCalledWith(expect.anything(), 'my_verification_token');
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(mockProcess).toHaveBeenCalledWith(
+      expect.anything(),
+      "my_verification_token",
+    );
   });
 
-  it('passes empty string as token when token param is absent', async () => {
+  it("passes empty string as token when token param is absent", async () => {
     const { res } = mockRes();
-    await handler(mockReq({ method: 'POST', body: {} }), res);
+    await handler(mockReq({ method: "POST", body: {} }), res);
 
-    await new Promise(resolve => setImmediate(resolve));
-    expect(mockProcess).toHaveBeenCalledWith(expect.anything(), '');
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(mockProcess).toHaveBeenCalledWith(expect.anything(), "");
   });
 
-  it('still returns 200 even when processGmailNotification rejects', async () => {
-    mockProcess.mockRejectedValue(new Error('processing blew up'));
+  it("still returns 200 even when processGmailNotification rejects", async () => {
+    mockProcess.mockRejectedValue(new Error("processing blew up"));
 
     const { state, res } = mockRes();
     await handler(
-      mockReq({ method: 'POST', query: { token: 'tok' }, body: VALID_PAYLOAD }),
+      mockReq({ method: "POST", query: { token: "tok" }, body: VALID_PAYLOAD }),
       res,
     );
 
@@ -121,6 +137,6 @@ describe('POST /webhook/gmail — API entry point', () => {
     expect(state.ended).toBe(true);
 
     // Let the rejected promise settle without crashing the test
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
   });
 });

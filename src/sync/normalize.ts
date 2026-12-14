@@ -1,7 +1,23 @@
 import { gmail_v1 } from "googleapis";
-import { SupabaseClient } from "@supabase/supabase-js";
-import { Message } from "../types/message";
+import { Message, MessageStatus } from "../types/message";
 import { ProviderError } from "../types/provider";
+import { getClient } from "../db";
+
+// ── Status derivation ────────────────────────────────────────────────────────
+
+/**
+ * Derives the message status from Gmail labelIds using the priority order
+ * defined in CONTRACT.md §3. Called at write time — never stored as a
+ * client-supplied value.
+ */
+export function deriveStatus(labelIds: string[]): MessageStatus {
+  if (labelIds.includes("DRAFT")) return "draft";
+  if (labelIds.includes("TRASH")) return "trash";
+  if (labelIds.includes("SENT") && !labelIds.includes("DRAFT")) return "sent";
+  if (!labelIds.includes("INBOX") && !labelIds.includes("SENT"))
+    return "archived";
+  return "inbox";
+}
 
 // ── Header extraction ────────────────────────────────────────────────────────
 
@@ -70,6 +86,7 @@ export function extractBodies(msg: gmail_v1.Schema$Message): {
 export function normalizeMessage(
   msg: gmail_v1.Schema$Message,
   userId: string,
+  draftId: string | null = null,
 ): Omit<Message, "id" | "createdAt" | "updatedAt"> {
   const headers = msg.payload?.headers ?? [];
   const labelIds = msg.labelIds ?? [];
@@ -80,6 +97,7 @@ export function normalizeMessage(
     gmailId: msg.id ?? "",
     threadId: msg.threadId ?? "",
     labelIds,
+    internalDate: msg.internalDate ?? "0",
     from: getHeader(headers, "from"),
     to: getHeader(headers, "to"),
     subject: getHeader(headers, "subject"),
@@ -89,6 +107,8 @@ export function normalizeMessage(
     bodyHtml,
     isRead: !labelIds.includes("UNREAD"),
     isStarred: labelIds.includes("STARRED"),
+    status: deriveStatus(labelIds),
+    draftId,
   };
 }
 
@@ -109,6 +129,18 @@ export interface MessageRow {
   body_html: string | null;
   is_read: boolean;
   is_starred: boolean;
+  status: string;
+  // draft_id is intentionally excluded — it is only written by draft-specific
+  // endpoints (POST /drafts, PATCH /drafts/:id/send). Omitting it here ensures
+  // webhook syncs never overwrite the draftId that was set at draft-creation time.
+  created_at: string; // set to internalDate ISO so rows sort by email receipt time
+}
+
+function internalDateToIso(ms: string): string {
+  const n = Number(ms);
+  return Number.isFinite(n) && n > 0
+    ? new Date(n).toISOString()
+    : new Date().toISOString();
 }
 
 export function toRow(
@@ -128,6 +160,9 @@ export function toRow(
     body_html: msg.bodyHtml,
     is_read: msg.isRead,
     is_starred: msg.isStarred,
+    status: msg.status,
+    // draft_id deliberately omitted — see MessageRow comment above
+    created_at: internalDateToIso(msg.internalDate),
   };
 }
 
@@ -148,6 +183,8 @@ export interface DbMessageRow {
   body_html: string | null;
   is_read: boolean;
   is_starred: boolean;
+  status: string;
+  draft_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -161,6 +198,7 @@ export function rowToMessage(row: DbMessageRow): Message {
     gmailId: row.gmail_id,
     threadId: row.thread_id,
     labelIds: row.label_ids,
+    internalDate: String(new Date(row.created_at).getTime()),
     from: row.from_address,
     to: row.to_address,
     subject: row.subject,
@@ -170,16 +208,17 @@ export function rowToMessage(row: DbMessageRow): Message {
     bodyHtml: row.body_html,
     isRead: row.is_read,
     isStarred: row.is_starred,
+    status: row.status as Message["status"],
+    draftId: row.draft_id,
   };
 }
 
 // ── Upsert ───────────────────────────────────────────────────────────────────
 
 export async function upsertMessages(
-  supabase: SupabaseClient,
   messages: Array<Omit<Message, "id" | "createdAt" | "updatedAt">>,
 ): Promise<void> {
-  const { error } = await supabase
+  const { error } = await getClient()
     .from("messages")
     .upsert(messages.map(toRow), { onConflict: "gmail_id" });
 

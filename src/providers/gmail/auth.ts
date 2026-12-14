@@ -1,28 +1,21 @@
 import crypto from "crypto";
 import { google } from "googleapis";
-import { OAuth2Client } from "google-auth-library";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { OAuth2Client, TokenInfo } from "google-auth-library";
 import { OAuthTokens, ProviderError } from "../../types/provider";
+import {
+  getClient,
+  getUser,
+  updateUserTokens as dbUpdateUserTokens,
+  updateHistoryId,
+  updateWatchExpiry,
+} from "../../db";
+import { runInitialSync } from "../../sync/index";
 
-const GMAIL_SCOPES = ["https://www.googleapis.com/auth/gmail.modify"];
-
-// ── Supabase (lazy singleton) ────────────────────────────────────────────────
-
-let _supabase: SupabaseClient | null = null;
-
-function getSupabase(): SupabaseClient {
-  if (_supabase) return _supabase;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new ProviderError(
-      "CONFIG_ERROR",
-      "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set",
-    );
-  }
-  _supabase = createClient(url, key);
-  return _supabase;
-}
+const GMAIL_SCOPES = [
+  "https://www.googleapis.com/auth/gmail.modify",
+  "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/userinfo.profile",
+];
 
 // ── OAuth2 client factory ────────────────────────────────────────────────────
 
@@ -109,9 +102,7 @@ export async function persistTokens(
   name: string,
   tokens: OAuthTokens,
 ): Promise<string> {
-  const supabase = getSupabase();
-
-  const { data, error } = await supabase
+  const { data, error } = await getClient()
     .from("users")
     .upsert(
       {
@@ -137,24 +128,16 @@ export async function persistTokens(
 /**
  * Updates only the access token fields for an existing user.
  * Called by the tokens event listener on every silent refresh.
+ * Encrypts the new token then delegates to the db layer.
  */
 export async function updateUserTokens(
   userId: string,
   tokens: Pick<OAuthTokens, "accessToken" | "expiresAt">,
 ): Promise<void> {
-  const supabase = getSupabase();
-
-  const { error } = await supabase
-    .from("users")
-    .update({
-      encrypted_access_token: encrypt(tokens.accessToken),
-      token_expires_at: tokens.expiresAt ?? null,
-    })
-    .eq("id", userId);
-
-  if (error) {
-    throw new ProviderError("TOKEN_UPDATE_FAILED", error.message, error);
-  }
+  await dbUpdateUserTokens(userId, {
+    encryptedAccessToken: encrypt(tokens.accessToken),
+    tokenExpiresAt: tokens.expiresAt ?? null,
+  });
 }
 
 // ── Tokens event listener ────────────────────────────────────────────────────
@@ -188,12 +171,16 @@ export function attachTokensListener(
 
 /**
  * Registers a Gmail push-notification watch for the authenticated user.
- * Stores history_id and watch_expiry to the users row.
- * watch_resource_id is populated later by the /webhook/gmail receiver
- * (it arrives in the X-Goog-Resource-ID push notification header, not in
- * the watch response).
+ * Always updates watch_expiry. Only updates history_id for new users —
+ * returning users keep their existing history_id so the Pub/Sub webhook can
+ * call history.list from where it left off and catch up on any emails that
+ * arrived while the previous watch was expired.
  */
-async function setupWatch(client: OAuth2Client, userId: string): Promise<void> {
+async function setupWatch(
+  client: OAuth2Client,
+  userId: string,
+  isNewUser: boolean,
+): Promise<void> {
   const topicName = process.env.GOOGLE_PUBSUB_TOPIC;
   if (!topicName) {
     throw new ProviderError(
@@ -219,18 +206,14 @@ async function setupWatch(client: OAuth2Client, userId: string): Promise<void> {
     );
   }
 
-  const supabase = getSupabase();
-  const { error } = await supabase
-    .from("users")
-    .update({
-      history_id: watchData.historyId ?? null,
-      watch_expiry: watchData.expiration ? Number(watchData.expiration) : null,
-      watch_resource_id: null, // set by /webhook/gmail on first Pub/Sub push
-    })
-    .eq("id", userId);
+  const expiry = watchData.expiration ? Number(watchData.expiration) : null;
+  await updateWatchExpiry(userId, expiry, null); // watch_resource_id set on first push
 
-  if (error) {
-    throw new ProviderError("WATCH_SETUP_FAILED", error.message, error);
+  // Only set history_id for new users. The watch response historyId is the
+  // Pub/Sub checkpoint: new emails arriving after this point will be delivered
+  // via Pub/Sub and fetched via history.list(startHistoryId).
+  if (isNewUser && watchData.historyId) {
+    await updateHistoryId(userId, watchData.historyId);
   }
 }
 
@@ -289,29 +272,26 @@ export async function exchangeCode(
     );
   }
 
-  // Fetch the Google profile for google_id, email, and display name.
-  client.setCredentials(rawTokens);
-  const oauth2Api = google.oauth2({ version: "v2", auth: client });
-  let profile: {
-    id?: string | null;
-    email?: string | null;
-    name?: string | null;
-  };
+  // Fetch user identity from the token info endpoint.
+  // sub is the immutable Google user ID; name is present when the
+  // userinfo.profile scope is granted (not in googleapis TokenInfo types).
+  let tokenInfo: TokenInfo & { name?: string };
   try {
-    const { data } = await oauth2Api.userinfo.get();
-    profile = data;
+    tokenInfo = (await client.getTokenInfo(
+      rawTokens.access_token,
+    )) as TokenInfo & { name?: string };
   } catch (err) {
     throw new ProviderError(
       "TOKEN_EXCHANGE_FAILED",
-      "Failed to fetch Google user profile",
+      "Failed to fetch token info",
       err,
     );
   }
 
-  if (!profile.id || !profile.email) {
+  if (!tokenInfo.sub || !tokenInfo.email) {
     throw new ProviderError(
       "TOKEN_EXCHANGE_FAILED",
-      "Google profile is missing id or email",
+      "Token info is missing required fields: sub, email",
     );
   }
 
@@ -321,21 +301,37 @@ export async function exchangeCode(
     expiresAt: rawTokens.expiry_date ?? undefined,
   };
 
+  // Set credentials on the client before watch setup and the token listener.
+  client.setCredentials(rawTokens);
+
   const userId = await persistTokens(
-    profile.id,
-    profile.email,
-    profile.name ?? profile.email,
+    tokenInfo.sub,
+    tokenInfo.email,
+    tokenInfo.name ?? tokenInfo.email,
     tokens,
   );
 
+  // Determine if this is a first-time login before setupWatch overwrites state.
+  // Returning users keep their existing history_id so the Pub/Sub webhook can
+  // resume from where it left off (catching up emails missed while watch was expired).
+  const existingUser = await getUser(userId);
+  const isNewUser = !existingUser?.history_id;
+
   attachTokensListener(client, userId);
-  await setupWatch(client, userId);
+  await setupWatch(client, userId, isNewUser);
+
+  // Only run the 50-message seed sync for new users. For returning users the
+  // existing DB rows are already populated; Pub/Sub + history.list handles any
+  // gap from a lapsed watch.
+  if (isNewUser) {
+    await runInitialSync(userId);
+  }
 
   return {
     ...tokens,
     userId,
-    email: profile.email,
-    name: profile.name ?? profile.email,
+    email: tokenInfo.email,
+    name: tokenInfo.name ?? tokenInfo.email,
   };
 }
 
@@ -345,26 +341,15 @@ export async function exchangeCode(
  * Persists the new access token back to Supabase before returning.
  */
 export async function refreshAccessToken(userId: string): Promise<OAuthTokens> {
-  const supabase = getSupabase();
+  const row = await getUser(userId);
 
-  const { data, error } = await supabase
-    .from("users")
-    .select("encrypted_refresh_token, token_expires_at")
-    .eq("id", userId)
-    .single();
-
-  if (error || !data) {
+  if (!row || !row.encrypted_refresh_token) {
     throw new ProviderError(
       "USER_NOT_FOUND",
       `No user found for id: ${userId}`,
-      error,
     );
   }
 
-  const row = data as {
-    encrypted_refresh_token: string;
-    token_expires_at: number | null;
-  };
   const decryptedRefresh = decrypt(row.encrypted_refresh_token);
 
   const client = createOAuth2Client();
@@ -411,27 +396,14 @@ export async function refreshAccessToken(userId: string): Promise<OAuthTokens> {
  * Used by all message-layer functions (Units 3–5).
  */
 export async function loadOAuth2Client(userId: string): Promise<OAuth2Client> {
-  const supabase = getSupabase();
+  const row = await getUser(userId);
 
-  const { data, error } = await supabase
-    .from("users")
-    .select("encrypted_access_token, encrypted_refresh_token, token_expires_at")
-    .eq("id", userId)
-    .single();
-
-  if (error || !data) {
+  if (!row || !row.encrypted_access_token || !row.encrypted_refresh_token) {
     throw new ProviderError(
       "USER_NOT_FOUND",
       `No user found for id: ${userId}`,
-      error,
     );
   }
-
-  const row = data as {
-    encrypted_access_token: string;
-    encrypted_refresh_token: string;
-    token_expires_at: number | null;
-  };
 
   const client = createOAuth2Client();
   client.setCredentials({
