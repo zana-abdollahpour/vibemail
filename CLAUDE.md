@@ -8,23 +8,23 @@ A **data liberation sync engine** that extracts Gmail data via OAuth 2.0 into Su
 
 ## Stack
 
-| Layer             | Choice                                                        |
-| ----------------- | ------------------------------------------------------------- |
-| Runtime           | Node.js 24                                                    |
-| Language          | TypeScript — strict mode, `"strict": true` in `tsconfig.json` |
-| Gmail integration | `googleapis` npm package — OAuth 2.0 client + Gmail API       |
-| Database client   | `@supabase/supabase-js` v2                                    |
-| Testing           | Jest + Supertest + `ts-jest`                                  |
-| Deployment        | Vercel Serverless Functions                                   |
+| Layer | Choice |
+|---|---|
+| Runtime | Node.js 24 |
+| Language | TypeScript — strict mode, `"strict": true` in `tsconfig.json` |
+| Gmail integration | `googleapis` npm package — OAuth 2.0 client + Gmail API |
+| Database client | `@supabase/supabase-js` v2 |
+| Testing | Jest + Supertest + `ts-jest` |
+| Deployment | Vercel Serverless Functions |
 
 ## Two-session architecture
 
 The build is split across two git branches with non-overlapping ownership:
 
-| Session      | Branch   | Owns                     |
-| ------------ | -------- | ------------------------ |
-| Server Logic | `main`   | `src/`, `api/`, `tests/` |
-| Schema       | `schema` | `migrations/`, `types/`  |
+| Session | Branch | Owns |
+|---|---|---|
+| Server Logic | `main` | `src/`, `api/`, `tests/` |
+| Schema | `schema` | `migrations/`, `types/` |
 
 **Sequencing rule: the schema branch cannot be merged until `npm test` exits 0 on `main`.**
 
@@ -97,10 +97,10 @@ Use `SUPABASE_SERVICE_ROLE_KEY` (not the anon key) for all server-side writes. T
 
 All required variables are in `.env.example`. The non-obvious ones:
 
-| Variable                           | Purpose                                                                             |
-| ---------------------------------- | ----------------------------------------------------------------------------------- |
-| `GOOGLE_PUBSUB_TOPIC`              | Full Pub/Sub topic name for Gmail push notifications                                |
-| `GOOGLE_PUBSUB_VERIFICATION_TOKEN` | Shared secret to validate inbound Pub/Sub push payloads                             |
-| `SUPABASE_SERVICE_ROLE_KEY`        | Service-role key — bypasses RLS; server-only                                        |
-| `ENCRYPTION_KEY`                   | 64-char hex string (32 bytes) — AES-256-GCM key for encrypting OAuth tokens at rest |
-| `FRONTEND_URL`                     | OAuth callback redirects here after issuing the JWT                                 |
+| Variable | Purpose |
+|---|---|
+| `GOOGLE_PUBSUB_TOPIC` | Full Pub/Sub topic name for Gmail push notifications |
+| `GOOGLE_PUBSUB_VERIFICATION_TOKEN` | Shared secret to validate inbound Pub/Sub push payloads |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service-role key — bypasses RLS; server-only |
+| `ENCRYPTION_KEY` | 64-char hex string (32 bytes) — AES-256-GCM key for encrypting OAuth tokens at rest |
+| `FRONTEND_URL` | OAuth callback redirects here after issuing the JWT |

@@ -7,21 +7,21 @@
  * fires.
  */
 
-"use strict";
+'use strict';
 
-const path = require("path");
-const fs = require("fs");
+const path = require('path');
+const fs   = require('fs');
 
 module.exports = async function globalSetup() {
   const root = findRoot();
-  tryLoadEnv(path.join(root, ".env.test"));
-  tryLoadEnv(path.join(root, ".env"));
+  tryLoadEnv(path.join(root, '.env.test'));
+  tryLoadEnv(path.join(root, '.env'));
 };
 
 function findRoot() {
   const cwd = process.cwd();
-  if (fs.existsSync(path.join(cwd, "package.json"))) return cwd;
-  return path.resolve(__dirname, "..");
+  if (fs.existsSync(path.join(cwd, 'package.json'))) return cwd;
+  return path.resolve(__dirname, '..');
 }
 
 function tryLoadEnv(filePath) {

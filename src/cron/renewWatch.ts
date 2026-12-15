@@ -1,7 +1,7 @@
-import { google } from "googleapis";
-import { loadOAuth2Client } from "../providers/gmail/auth";
-import { ProviderError } from "../types/provider";
-import { getClient, updateHistoryId, updateWatchExpiry } from "../db";
+import { google } from 'googleapis';
+import { loadOAuth2Client } from '../providers/gmail/auth';
+import { ProviderError } from '../types/provider';
+import { getClient, updateHistoryId, updateWatchExpiry } from '../db';
 
 // Renew any watch whose expiry falls within the next 24 hours (or has already lapsed).
 const RENEWAL_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -9,13 +9,13 @@ const RENEWAL_WINDOW_MS = 24 * 60 * 60 * 1000;
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface UserWatchRow {
-  id: string;
+  id:           string;
   watch_expiry: number | null;
 }
 
 export interface RenewalResult {
   renewed: number;
-  failed: number;
+  failed:  number;
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
@@ -35,25 +35,22 @@ export interface RenewalResult {
 export async function renewExpiringWatches(): Promise<RenewalResult> {
   const topicName = process.env.GOOGLE_PUBSUB_TOPIC;
   if (!topicName) {
-    throw new ProviderError(
-      "CONFIG_ERROR",
-      "GOOGLE_PUBSUB_TOPIC env var is not set",
-    );
+    throw new ProviderError('CONFIG_ERROR', 'GOOGLE_PUBSUB_TOPIC env var is not set');
   }
 
   const threshold = Date.now() + RENEWAL_WINDOW_MS;
 
   // ── Fetch users with expiring or lapsed watches ───────────────────────────
   const { data, error } = await getClient()
-    .from("users")
-    .select("id, watch_expiry")
-    .not("watch_expiry", "is", null)
-    .lte("watch_expiry", threshold);
+    .from('users')
+    .select('id, watch_expiry')
+    .not('watch_expiry', 'is', null)
+    .lte('watch_expiry', threshold);
 
   if (error) {
     throw new ProviderError(
-      "WATCH_RENEWAL_FAILED",
-      "Failed to query users with expiring watches",
+      'WATCH_RENEWAL_FAILED',
+      'Failed to query users with expiring watches',
       error,
     );
   }
@@ -61,7 +58,7 @@ export async function renewExpiringWatches(): Promise<RenewalResult> {
   const users = (data ?? []) as UserWatchRow[];
 
   if (users.length === 0) {
-    console.log("[cron:renew-watch] No watches due for renewal.");
+    console.log('[cron:renew-watch] No watches due for renewal.');
     return { renewed: 0, failed: 0 };
   }
 
@@ -69,15 +66,15 @@ export async function renewExpiringWatches(): Promise<RenewalResult> {
 
   // ── Renew each user's watch ───────────────────────────────────────────────
   let renewed = 0;
-  let failed = 0;
+  let failed  = 0;
 
   for (const user of users) {
     try {
-      const auth = await loadOAuth2Client(user.id);
-      const gmail = google.gmail({ version: "v1", auth });
+      const auth  = await loadOAuth2Client(user.id);
+      const gmail = google.gmail({ version: 'v1', auth });
 
       const { data: watchData } = await gmail.users.watch({
-        userId: "me",
+        userId:      'me',
         requestBody: { topicName },
       });
 
@@ -91,20 +88,15 @@ export async function renewExpiringWatches(): Promise<RenewalResult> {
 
       console.log(
         `[cron:renew-watch] Renewed watch for user ${user.id} — ` +
-          `expires ${watchData.expiration ?? "unknown"}`,
+        `expires ${watchData.expiration ?? 'unknown'}`,
       );
       renewed++;
     } catch (err) {
-      console.error(
-        `[cron:renew-watch] Failed to renew watch for user ${user.id}:`,
-        err,
-      );
+      console.error(`[cron:renew-watch] Failed to renew watch for user ${user.id}:`, err);
       failed++;
     }
   }
 
-  console.log(
-    `[cron:renew-watch] Done — renewed: ${renewed}, failed: ${failed}.`,
-  );
+  console.log(`[cron:renew-watch] Done — renewed: ${renewed}, failed: ${failed}.`);
   return { renewed, failed };
 }

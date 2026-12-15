@@ -7,7 +7,7 @@ description: |
   white-on-navy backgrounds at 5–14% opacity, backdrop-blur layers scaled to
   elevation (20–40px at the default "medium" glass level), thin white-opacity
   borders (10–22%), a 1px top sheen highlight, and layered drop shadows that
-  build depth without solid fills. The single brand color is Apple-style
+  build depth without solid fills. The single brand colour is Apple-style
   green (`#30d158`) — it carries every interactive state, unread indicator,
   star, active filter, and focus ring. Everything is monospaced; the register
   is dark, layered, and utilitarian. The system is themeable at runtime across
@@ -18,11 +18,11 @@ description: |
 colors:
   # ── Brand / accent (green; the only chromatic colour in the chrome) ──
   accent: "#30d158"
-  accent-hover: "#4fe06f" # light theme: #28b34c
-  accent-active: "#25a847" # light theme: #1f9440
+  accent-hover: "#4fe06f"        # light theme: #28b34c
+  accent-active: "#25a847"       # light theme: #1f9440
   accent-soft: "rgba(48,209,88,0.16)"
   accent-glow: "rgba(48,209,88,0.45)"
-  on-accent: "#06210f" # text/icon on an accent fill (light theme: #f6fff9)
+  on-accent: "#06210f"           # text/icon on an accent fill (light theme: #f6fff9)
   dot-unread: "#30d158"
   star-active: "#30d158"
   star-idle: "rgba(255,255,255,0.22)"
@@ -34,12 +34,12 @@ colors:
   canvas: "radial-gradient(120% 120% at 80% -10%, #1e1e1e 0%, #111111 42%, #080808 100%)"
 
   # ── Glass surfaces (white-on-navy; "medium" glass level shown) ──
-  glass-0: "rgba(255,255,255,0.05)" # base rows, list bg
-  glass-1: "rgba(255,255,255,0.08)" # cards/inputs, sidebar
-  glass-2: "rgba(255,255,255,0.11)" # raised controls, chips
+  glass-0: "rgba(255,255,255,0.05)"   # base rows, list bg
+  glass-1: "rgba(255,255,255,0.08)"   # cards/inputs, sidebar
+  glass-2: "rgba(255,255,255,0.11)"   # raised controls, chips
   glass-hover: "rgba(255,255,255,0.14)"
   glass-drawer: "rgba(20,20,20,0.82)" # compose drawer, pop-outs, popovers
-  glass-scrim: "rgba(8,8,8,0.55)" # modal/drawer backdrop
+  glass-scrim: "rgba(8,8,8,0.55)"     # modal/drawer backdrop
 
   # ── Borders & sheen ──
   border-hairline: "rgba(255,255,255,0.10)"
@@ -65,32 +65,19 @@ colors:
 
 typography:
   fontFamily: "JetBrains Mono (next/font/google; weights 400·500·700) → ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-  display: { fontSize: 38px, fontWeight: 700, note: "wordmark / largest" }
-  title:
-    {
-      fontSize: 22px,
-      fontWeight: 700,
-      lineHeight: 1.3,
-      note: "thread subject (clamped 15–18px), splash wordmark",
-    }
-  heading:
-    { fontSize: 16px, fontWeight: 700, note: "folder header, dialog titles" }
-  body:
-    {
-      fontSize: 14px,
-      fontWeight: 400,
-      lineHeight: 1.6,
-      note: "message body, sender, inputs",
-    }
-  row: { fontSize: 13px, note: "list subject/preview, button labels, nav" }
-  caption: { fontSize: 12px, note: "timestamps, meta, banners, badges-ish" }
-  micro: { fontSize: 11px, note: "label badges, counts, section labels" }
+  display:   { fontSize: 38px, fontWeight: 700, note: "wordmark / largest" }
+  title:     { fontSize: 22px, fontWeight: 700, lineHeight: 1.3, note: "thread subject (clamped 15–18px), splash wordmark" }
+  heading:   { fontSize: 16px, fontWeight: 700, note: "folder header, dialog titles" }
+  body:      { fontSize: 14px, fontWeight: 400, lineHeight: 1.6, note: "message body, sender, inputs" }
+  row:       { fontSize: 13px, note: "list subject/preview, button labels, nav" }
+  caption:   { fontSize: 12px, note: "timestamps, meta, banners, badges-ish" }
+  micro:     { fontSize: 11px, note: "label badges, counts, section labels" }
   trackingLabel: "0.08em (uppercase section labels)"
 
 rounded:
-  sm: 7px # interactive controls — buttons, inputs, nav items, badges, chips-square
-  md: 12px # containers — cards, drawer, pop-outs, popovers, panels
-  full: 999px # dots, pills, recipient chips, toggles, avatars
+  sm: 7px      # interactive controls — buttons, inputs, nav items, badges, chips-square
+  md: 12px     # containers — cards, drawer, pop-outs, popovers, panels
+  full: 999px  # dots, pills, recipient chips, toggles, avatars
 
 spacing:
   note: "8px-ish base with frequent 2/4/6/7/10px steps for tight monospaced rows; no rigid token scale — values are local to each surface."
@@ -139,7 +126,6 @@ custom properties onto `<html>` (`tokens.css` holds the first-paint defaults;
 `lib/shell-vars.ts` re-derives them live as settings change).
 
 **Key characteristics:**
-
 - 100% JetBrains Mono across every text role — sender names, message bodies,
   inputs, buttons, timestamps, the wordmark. No sans-serif anywhere.
 - A single green accent for all interactive signalling; the rest of the chrome
@@ -157,7 +143,6 @@ custom properties onto `<html>` (`tokens.css` holds the first-paint defaults;
 ## Colors
 
 ### Brand & Accent
-
 The accent is the only chromatic colour in the chrome. Everywhere a user can act
 or a state needs signalling, it is green.
 
@@ -177,7 +162,6 @@ A second forest-green variant (`#069d2c`) is swapped in for **light theme with
 the animated canvas on**, to keep contrast over the brighter moving background.
 
 ### Canvas / Surface
-
 - **Canvas** — a near-black charcoal radial gradient
   (`#1e1e1e → #111111 → #080808`), fixed-attached on the body. It is the
   material the glass sits over, not itself a panel.
@@ -193,7 +177,6 @@ the animated canvas on**, to keep contrast over the brighter moving background.
   and modals.
 
 ### Borders & Sheen
-
 - **Hairline / Default / Strong** (`10% / 14% / 22%` white): section dividers and
   base card borders; input and control borders; emphasis borders on focused
   inputs, drawers, pop-outs, checkboxes, and the drag handle.
@@ -202,7 +185,6 @@ the animated canvas on**, to keep contrast over the brighter moving background.
   cue that reads as a light source above the panel.
 
 ### Text
-
 A six-step ramp from `text-primary` (near-white) down to `text-disabled`. In
 dark mode every step is lightened ~10pp via OKLCH at runtime; in light mode it is
 darkened ~10pp. Practical roles: **primary** — sender names, headings, focused
@@ -211,7 +193,6 @@ expanded message body; **muted** — subjects, metadata, idle icons; **faint** �
 previews, timestamps, counts, placeholders; **disabled** — inert controls.
 
 ### Semantic
-
 - **Success** (`#30d158`, == accent): toast status dot, confirmations.
 - **Warning** (`#ff9f0a`): the **Draft** badge and warning-toned chips.
 - **Danger** (`#ff453a`): destructive actions (Delete, Delete forever, Discard,
@@ -221,7 +202,6 @@ previews, timestamps, counts, placeholders; **disabled** — inert controls.
 ## Typography
 
 ### Font Family
-
 **JetBrains Mono**, self-hosted via `next/font/google` (weights 400 · 500 · 700)
 and exposed as `--font-jetbrains-mono`, which `--font-mono` consumes with a long
 monospace fallback stack (`ui-monospace → SFMono-Regular → Menlo → Consolas →
@@ -230,19 +210,18 @@ can't drop it. The single-font decision is the brand: there is no sans-serif,
 display face, or italic anywhere in the chrome.
 
 ### Scale
-
 One factor (`--vm-font-scale`, the settings slider, 0.85–1.3) multiplies every
 role. Base sizes:
 
-| Token   | Size | Weight  | Use                                                           |
-| ------- | ---- | ------- | ------------------------------------------------------------- |
-| display | 38px | 700     | largest wordmark contexts                                     |
-| title   | 22px | 700     | thread subject (clamped 15–18px via `clamp`), splash wordmark |
-| heading | 16px | 700     | folder header, dialog/section titles                          |
-| body    | 14px | 400     | message body, sender name, input text, empty-state copy       |
-| row     | 13px | 400/500 | list subject + preview, button labels, nav items              |
-| caption | 12px | 400     | timestamps, meta lines, banners, search summary               |
-| micro   | 11px | 400     | label badges, counts, uppercase section labels                |
+| Token | Size | Weight | Use |
+|---|---|---|---|
+| display | 38px | 700 | largest wordmark contexts |
+| title | 22px | 700 | thread subject (clamped 15–18px via `clamp`), splash wordmark |
+| heading | 16px | 700 | folder header, dialog/section titles |
+| body | 14px | 400 | message body, sender name, input text, empty-state copy |
+| row | 13px | 400/500 | list subject + preview, button labels, nav items |
+| caption | 12px | 400 | timestamps, meta lines, banners, search summary |
+| micro | 11px | 400 | label badges, counts, uppercase section labels |
 
 Weight contrast is the primary hierarchy device on a single face: **700** for
 headings, senders, and unread emphasis; **500** for buttons, active states, and
@@ -253,12 +232,10 @@ expanded message text use `line-height: 1.6`.
 ## Layout
 
 ### App Shell
-
 A single full-bleed glass shell (`.vm-shell`) sits fixed over the canvas and
 background layers. Inside, the layout is breakpoint-switched at **700px**.
 
 **Desktop — three resizable panes:**
-
 1. **Sidebar** (216–320px; collapses to a 56px icon rail below 140px) — glass-1,
    blurred, hairline right border.
 2. **Message list** (280–560px) — glass-0, blurred, hairline right border;
@@ -279,7 +256,6 @@ slides the sidebar in from the left as a full-height drawer (`vm-mobile-nav`,
 an opaque navy fill.
 
 ### Whitespace
-
 Dense and utilitarian, not generous. List cards sit at `12px 14px` padding
 (compact) with a 7px gap between them; nav items are 38px tall; controls are
 36px (44px on touch). Spacing is local to each surface rather than driven by a
@@ -291,12 +267,12 @@ Glass surfaces use blur intensity, background opacity, and shadow depth — not
 colour — to express elevation. The four blur ramps scale with the glass-level
 setting; values below are the default **medium** level.
 
-| Tier       | Background                | Blur (medium)               | Border           | Shadow            | Use                                                                  |
-| ---------- | ------------------------- | --------------------------- | ---------------- | ----------------- | -------------------------------------------------------------------- |
-| 0 — Base   | `glass-0` (5%)            | `blur(20px) saturate(140%)` | hairline         | shadow-0          | list bg, base message rows, skeletons, quick-reply                   |
-| 1 — Card   | `glass-1` (8%)            | `blur(28px) saturate(150%)` | hairline/default | shadow-1          | cards, inputs, sidebar, expanded message card, secondary buttons     |
-| 2 — Raised | `glass-2` (11%)           | `blur(36px) saturate(160%)` | default          | shadow-2          | chips, raised segmented controls, splash mark                        |
-| 3 — Float  | `glass-drawer` (dark 82%) | `blur(40px) saturate(170%)` | strong           | shadow-3 / drawer | compose drawer, pop-out windows, settings popover, cheatsheet, toast |
+| Tier | Background | Blur (medium) | Border | Shadow | Use |
+|---|---|---|---|---|---|
+| 0 — Base | `glass-0` (5%) | `blur(20px) saturate(140%)` | hairline | shadow-0 | list bg, base message rows, skeletons, quick-reply |
+| 1 — Card | `glass-1` (8%) | `blur(28px) saturate(150%)` | hairline/default | shadow-1 | cards, inputs, sidebar, expanded message card, secondary buttons |
+| 2 — Raised | `glass-2` (11%) | `blur(36px) saturate(160%)` | default | shadow-2 | chips, raised segmented controls, splash mark |
+| 3 — Float | `glass-drawer` (dark 82%) | `blur(40px) saturate(170%)` | strong | shadow-3 / drawer | compose drawer, pop-out windows, settings popover, cheatsheet, toast |
 
 Glass-level setting (`low / medium / high`) shifts both opacity and blur: low =
 3–9% / 14–26px, medium = 5–14% / 20–40px, high = 8–20% / 28–58px. Every glass
@@ -307,11 +283,11 @@ blurs are capped to 8px (enforced both in `tokens.css` and inline by
 
 ## Shapes
 
-| Token | Value | Use                                                                                                         |
-| ----- | ----- | ----------------------------------------------------------------------------------------------------------- |
-| sm    | 7px   | every interactive control — buttons, inputs, textarea, nav items, square badges, segmented toggles          |
-| md    | 12px  | containers — message cards, compose drawer, pop-outs, popovers, dialogs, empty-state tiles                  |
-| full  | 999px | unread dot, recipient chips, the animated-canvas toggle, scrollbar thumbs, splash bar, toast/avatar circles |
+| Token | Value | Use |
+|---|---|---|
+| sm | 7px | every interactive control — buttons, inputs, textarea, nav items, square badges, segmented toggles |
+| md | 12px | containers — message cards, compose drawer, pop-outs, popovers, dialogs, empty-state tiles |
+| full | 999px | unread dot, recipient chips, the animated-canvas toggle, scrollbar thumbs, splash bar, toast/avatar circles |
 
 Iconography is line-style SVG (1.75px stroke, 24px viewBox) via the `Icon`
 component — mail, star, inbox, send, compose, archive, trash, reply, refresh,
@@ -326,10 +302,8 @@ over `accent-soft`.
 > exist in the build.
 
 ### Buttons (`Button`)
-
 Three variants × three sizes (sm 28px · md 36px · lg 44px), `radius-sm`, `row`
 type at weight 500, 8px icon gap.
-
 - **primary** — accent fill, `on-accent` text, `shadow-0` + top sheen; hover →
   `accent-hover`. Used for Compose, Send, Edit draft.
 - **secondary** — `glass-1` fill, default border, top sheen, tier-1 blur,
@@ -339,14 +313,12 @@ type at weight 500, 8px icon gap.
   Used for bulk actions and inline thread actions. Disabled drops to 0.55 opacity.
 
 ### Icon buttons (`IconButton`)
-
 Square 28/34px ghost buttons, `radius-sm`, muted icon that brightens to primary
 on hover (or accent when `active`). A `spinning` prop applies the `vmSpin`
 rotation (Refresh). A `star` icon fills when active. Used across the reading-pane
 header, list header, and compose header.
 
 ### Inputs (`Input`, `Textarea`)
-
 - **Input** — `surface-input` fill, default border, tier-1 blur, top sheen,
   `control-h` (36px), optional leading icon and trailing clear "x". On focus (or
   `glow`) the border turns **accent** with a 3px `accent-soft` halo; on `invalid`
@@ -358,35 +330,29 @@ header, list header, and compose header.
   bare text input; commits on Enter / comma / blur.
 
 ### Recipient chip (`RecipientTag`)
-
 `glass-2` pill (`radius-full`), default border, caption text, an `accent-soft`
 initial avatar (hidden via `vm-chip-no-avatar` in the To field), and a remove
 "✕". A `readOnly` chip (the locked reply recipient) omits the remove control.
 
 ### Badge (`Badge`)
-
 Small `radius-sm` chip, `micro` text, `glass-1` fill + hairline border (default)
 or warning-toned (the **Draft** badge: amber text/border over `warning` soft).
 Optional hover-revealed remove "x" for per-message labels.
 
 ### Glass panel (`GlassPanel`)
-
 The container primitive: tiers 0–2 map to `glass-0/1/2` + matching blur, with
 `radius-sm` or `radius-md`. Backs the collapsible thread message cards.
 
 ### Message row (`MessageRow`)
-
 The list/search card — a `radius-md` glass card, more opaque when unread
 (`glass-1` vs `glass-0`), hover → `glass-hover`, selected/checked → accent border
-
-- `accent-soft` fill + `shadow-1`. Up to four stacked rows: ① select checkbox
-  (hover/selection-only) · sender · glowing unread dot · star · green timestamp;
-  ② subject (ellipsis); ③ preview (2-line clamp, 1 on mobile); ④ label badges +
-  hover "+" picker. A keyboard-focusable `role="button"` with the accent
-  `:focus-visible` ring.
++ `accent-soft` fill + `shadow-1`. Up to four stacked rows: ① select checkbox
+(hover/selection-only) · sender · glowing unread dot · star · green timestamp;
+② subject (ellipsis); ③ preview (2-line clamp, 1 on mobile); ④ label badges +
+hover "+" picker. A keyboard-focusable `role="button"` with the accent
+`:focus-visible` ring.
 
 ### Thread message card (`MessageCard`)
-
 A collapsible `GlassPanel` (tier 1 expanded, tier 0 collapsed). Header: sender
 (bold) · email (muted) · date · chevron; collapsed shows a one-line body
 preview. Expanded body renders `white-space: pre-wrap` in `body-ink`. Sender/date
@@ -394,21 +360,18 @@ go inline when wide, stack when narrow (container query). Shared by the reading
 pane, pop-out windows, and the compose quoted-thread.
 
 ### Sidebar nav item
-
 38px row, leading icon, label, optional trailing count. Active → 2px accent left
 border + `accent-soft` fill + accent icon + primary label; hover → `glass-1`. In
 rail mode it centres to icon-only with a tooltip. Inbox/Drafts counts render in
 accent.
 
 ### Reading-pane header
-
 A CSS-grid header (`title / actions / collapse`, meta on a second row) that
 reflows to stacked rows below a 520px container width. The subject clamps to two
 lines (expands when narrow); the meta row carries the message count and
 status/label badges.
 
 ### Compose drawer (`ComposeDrawer`)
-
 A `glass-drawer` panel that slides up (`vmDrawerIn`) over a `glass-scrim`
 backdrop, full-height by default with a top **drag handle** resizing it down to
 60% min. Header (compose icon · mode title · close), scrolling field stack
@@ -417,31 +380,26 @@ backdrop, full-height by default with a top **drag handle** resizing it down to
 danger banners handle validation and send failures.
 
 ### Pop-out window (`ThreadWindow`)
-
 A floating `glass-drawer` window (`radius-md`, strong border, `shadow-3` + sheen)
 with a custom titlebar (traffic-light close dot · subject · count), a draggable
 header, a resize grip (380–900 × 300–820px), the thread cards, and a pinned Reply
 footer. Click-to-focus z-ordering.
 
 ### Bulk-action bar (`BulkActionBar`)
-
-A `accent-soft` strip below the search bar: a select-all checkbox, an "_N_
+A `accent-soft` strip below the search bar: a select-all checkbox, an "*N*
 selected" count, folder-aware ghost action buttons (danger ones in red), and a
 clear "x".
 
 ### Banner (`Banner`)
-
 Inline `danger`-bordered alert over `danger-soft`, a danger status dot, caption
 text, and an optional underlined action ("Try again"). Errors are always inline
 banners — never toasts.
 
 ### Toast
-
 A floating `glass-drawer` pill at the bottom-centre of the shell with an accent
 status dot and a short success message; auto-dismissed ~2.6s. Success only.
 
 ### Settings popover & cheatsheet
-
 Both are `glass-drawer` floats (`radius-md`, `shadow-3` + sheen) portalled to
 `document.body`. The **settings popover** stacks segmented controls
 (theme/density/glass), a font-scale slider (accent thumb), an animated-canvas
@@ -450,7 +408,6 @@ separated Sign out. The **keyboard cheatsheet** is a centred dialog over a
 blurred scrim with Navigate/Act/General groups of `<kbd>` chips.
 
 ### Auth splash
-
 A full-screen `vm-splash` over the canvas: a glass mail mark (tier-2, accent
 icon), the **Vibe**Mail wordmark (Mail in accent), and a sliding loader bar that
 resolves into a glass **Continue with Google** button (full-colour Google "G").
@@ -494,10 +451,10 @@ Four runtime axes, persisted and applied as CSS variables on `<html>`:
 
 ## Responsive Behavior
 
-| Width             | Key changes                                                                                                                                                                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 700px (desktop) | Three resizable panes; pop-out windows; bulk selection; keyboard shortcuts; read-filter toggle and "+" label picker active.                                                                                                                  |
-| < 700px (mobile)  | Single panel; list ↔ thread swap with a back arrow; hamburger nav drawer; opaque navy sidebar; compose footer goes full-width with safe-area padding; glass-card borders bump to 20–25% for legibility; type scale holds at 1.0 (no shrink). |
+| Width | Key changes |
+|---|---|
+| ≥ 700px (desktop) | Three resizable panes; pop-out windows; bulk selection; keyboard shortcuts; read-filter toggle and "+" label picker active. |
+| < 700px (mobile) | Single panel; list ↔ thread swap with a back arrow; hamburger nav drawer; opaque navy sidebar; compose footer goes full-width with safe-area padding; glass-card borders bump to 20–25% for legibility; type scale holds at 1.0 (no shrink). |
 
 Beyond the shell breakpoint, container queries reflow the **thread header**
 (inline → stacked below 520px) and the **message-card meta** (inline → stacked
@@ -507,7 +464,6 @@ single scroll container on short viewports.
 ## Do's and Don'ts
 
 ### Do
-
 - Render every text role in JetBrains Mono — the single-font decision is the
   identity.
 - Apply `backdrop-filter: blur()` (with `-webkit-` prefix) directly on each glass
@@ -524,7 +480,6 @@ single scroll container on short viewports.
   scale.
 
 ### Don't
-
 - Don't introduce a sans-serif, a display face, or an italic style.
 - Don't use opaque colour fills for panels — every surface is translucent,
   blurred, and bordered (the opaque navy fallbacks are only the mobile sidebar

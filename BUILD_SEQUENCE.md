@@ -48,18 +48,18 @@ Implement message composition and delivery via `messages.send`: accept `to`, `su
 
 Wire all eleven route handlers from CONTRACT.md §4 as Vercel Serverless Functions. Apply JWT middleware to all authenticated routes.
 
-| Endpoint                            | File                             |
-| ----------------------------------- | -------------------------------- |
+| Endpoint | File |
+|---|---|
 | `GET  /api/v1/auth/google/callback` | `api/v1/auth/google/callback.ts` |
-| `GET  /api/v1/messages`             | `api/v1/messages.ts`             |
-| `POST /api/v1/messages`             | `api/v1/messages.ts`             |
-| `PATCH /api/v1/messages/:id`        | `api/v1/messages/[id].ts`        |
-| `GET  /api/v1/messages/search`      | `api/v1/messages/search.ts`      |
-| `GET  /api/v1/threads/:threadId`    | `api/v1/threads/[threadId].ts`   |
-| `POST /api/v1/drafts`               | `api/v1/drafts.ts`               |
-| `PATCH /api/v1/drafts/:id`          | `api/v1/drafts/[id]/index.ts`    |
-| `DELETE /api/v1/drafts/:id`         | `api/v1/drafts/[id]/index.ts`    |
-| `POST /api/v1/drafts/:id/send`      | `api/v1/drafts/[id]/send.ts`     |
+| `GET  /api/v1/messages` | `api/v1/messages.ts` |
+| `POST /api/v1/messages` | `api/v1/messages.ts` |
+| `PATCH /api/v1/messages/:id` | `api/v1/messages/[id].ts` |
+| `GET  /api/v1/messages/search` | `api/v1/messages/search.ts` |
+| `GET  /api/v1/threads/:threadId` | `api/v1/threads/[threadId].ts` |
+| `POST /api/v1/drafts` | `api/v1/drafts.ts` |
+| `PATCH /api/v1/drafts/:id` | `api/v1/drafts/[id]/index.ts` |
+| `DELETE /api/v1/drafts/:id` | `api/v1/drafts/[id]/index.ts` |
+| `POST /api/v1/drafts/:id/send` | `api/v1/drafts/[id]/send.ts` |
 
 **Verify:** All eleven endpoints respond correctly in `vercel dev` local preview — correct status codes, correct response shapes, and correct error envelopes on bad input.
 
@@ -70,7 +70,6 @@ Wire all eleven route handlers from CONTRACT.md §4 as Vercel Serverless Functio
 Write the full Jest integration suite covering every endpoint contract and every named error code in CONTRACT.md §4 against a live Supabase instance. The schema migration (adding `status` and `draft_id` columns) must be applied to the test database before this unit can pass.
 
 Test files:
-
 - `tests/integration/auth.callback.test.ts` — §4.1
 - `tests/integration/messages.list.test.ts` — §4.2
 - `tests/integration/messages.send.test.ts` — §4.3
@@ -88,4 +87,4 @@ Test files:
 
 ---
 
-_Sequencing note: Units 1–6 constitute Session 1 of the two-session build (see CONTRACT.md §2). Unit 7 is the Session 1 gate. The schema migration must be applied to the test database before Unit 7 can pass, but must not be applied to production until Unit 7 passes._
+*Sequencing note: Units 1–6 constitute Session 1 of the two-session build (see CONTRACT.md §2). Unit 7 is the Session 1 gate. The schema migration must be applied to the test database before Unit 7 can pass, but must not be applied to production until Unit 7 passes.*

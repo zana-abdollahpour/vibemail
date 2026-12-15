@@ -1,6 +1,6 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { errorResponse, handleError } from "../../src/middleware/error";
-import { renewExpiringWatches } from "../../src/cron/renewWatch";
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { errorResponse, handleError } from '../../src/middleware/error';
+import { renewExpiringWatches } from '../../src/cron/renewWatch';
 
 /**
  * GET /api/cron/renew-watch
@@ -14,17 +14,9 @@ import { renewExpiringWatches } from "../../src/cron/renewWatch";
  *
  * Response: { renewed: number; failed: number }
  */
-export default async function handler(
-  req: VercelRequest,
-  res: VercelResponse,
-): Promise<void> {
-  if (req.method !== "GET") {
-    errorResponse(
-      res,
-      405,
-      "METHOD_NOT_ALLOWED",
-      "Only GET is accepted on this endpoint",
-    );
+export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+  if (req.method !== 'GET') {
+    errorResponse(res, 405, 'METHOD_NOT_ALLOWED', 'Only GET is accepted on this endpoint');
     return;
   }
 
@@ -32,9 +24,9 @@ export default async function handler(
   // Skip check when CRON_SECRET is unset (local dev without vercel dev tooling).
   const cronSecret = process.env.CRON_SECRET;
   if (cronSecret) {
-    const authHeader = req.headers["authorization"];
+    const authHeader = req.headers['authorization'];
     if (authHeader !== `Bearer ${cronSecret}`) {
-      errorResponse(res, 401, "UNAUTHORIZED", "Invalid or missing cron secret");
+      errorResponse(res, 401, 'UNAUTHORIZED', 'Invalid or missing cron secret');
       return;
     }
   }

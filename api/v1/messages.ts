@@ -1,202 +1,49 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { createClient } from "@supabase/supabase-js";
-import { verifyJwt } from "../../src/middleware/jwt";
-import { errorResponse, handleError } from "../../src/middleware/error";
-import { ProviderError } from "../../src/types/provider";
-import { sendMessage } from "../../src/send/index";
-import { rowToMessage, DbMessageRow } from "../../src/sync/normalize";
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { errorResponse } from '../../src/middleware/error';
+import collection from '../../src/routes/messages/collection';
+import item from '../../src/routes/messages/item';
+import labels from '../../src/routes/messages/labels';
+import search from '../../src/routes/messages/search';
+import semantic from '../../src/routes/messages/semantic';
+import digest from '../../src/routes/messages/digest';
+import related from '../../src/routes/messages/related';
 
 /**
- * GET  /api/v1/messages — paginated message list from Supabase
- * POST /api/v1/messages — compose and send a message via Gmail
+ * Single Serverless Function for the whole /api/v1/messages tree. The per-route
+ * handlers live under src/routes/messages so they don't each count against the
+ * deployment's function limit. Sub-paths are mapped here by `rewrites` in
+ * vercel.json, which inject a `__route` discriminator (and `id` where needed):
  *
- * Both routes require Authorization: Bearer <jwt>.
+ *   /messages              -> collection (GET list, POST send)  [no rewrite]
+ *   /messages/search       -> search     (GET)        __route=search
+ *   /messages/semantic     -> semantic   (GET)        __route=semantic
+ *   /messages/digest       -> digest     (GET)        __route=digest
+ *   /messages/:id/related  -> related    (GET)        __route=related  id=:id
+ *   /messages/:id/labels   -> labels     (POST/DELETE)        __route=labels id=:id
+ *   /messages/:id          -> item       (GET/PATCH/DELETE)  __route=item   id=:id
+ *
+ * Each handler still validates its own HTTP method.
  */
-export default async function handler(
+export default function handler(
   req: VercelRequest,
   res: VercelResponse,
-): Promise<void> {
-  if (req.method === "GET") return handleList(req, res);
-  if (req.method === "POST") return handleSend(req, res);
-  errorResponse(
-    res,
-    405,
-    "METHOD_NOT_ALLOWED",
-    "Only GET and POST are accepted on this endpoint",
-  );
-}
-
-// ── GET /api/v1/messages ─────────────────────────────────────────────────────
-
-async function handleList(
-  req: VercelRequest,
-  res: VercelResponse,
-): Promise<void> {
-  let payload;
-  try {
-    payload = verifyJwt(req);
-  } catch (err) {
-    handleError(res, err);
-    return;
+): void | Promise<void> {
+  switch (req.query.__route) {
+    case 'search':
+      return search(req, res);
+    case 'semantic':
+      return semantic(req, res);
+    case 'digest':
+      return digest(req, res);
+    case 'related':
+      return related(req, res);
+    case 'item':
+      return item(req, res);
+    case 'labels':
+      return labels(req, res);
+    case undefined:
+      return collection(req, res);
+    default:
+      return errorResponse(res, 404, 'NOT_FOUND', 'Unknown messages route');
   }
-
-  const { cursor, limit: limitParam, labelId } = req.query;
-
-  // Validate limit
-  const limit = limitParam === undefined ? 20 : Number(limitParam);
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-    errorResponse(
-      res,
-      422,
-      "INVALID_LIMIT",
-      "limit must be an integer between 1 and 100",
-    );
-    return;
-  }
-
-  const supabase = getSupabase();
-
-  try {
-    let query = supabase
-      .from("messages")
-      .select("*")
-      .eq("user_id", payload.sub)
-      .order("created_at", { ascending: false })
-      .order("gmail_id", { ascending: false }) // stable tiebreaker within same ms
-      .limit(limit + 1); // fetch one extra to determine if there's a next page
-
-    // Cursor is a base64-encoded JSON payload: { d: created_at, g: gmail_id }.
-    // The compound filter ensures stable keyset pagination even when multiple
-    // messages share the same internalDate (created_at).
-    if (cursor && typeof cursor === "string") {
-      const raw = Buffer.from(cursor, "base64").toString("utf8");
-      const { d: cursorDate, g: cursorGmailId } = JSON.parse(raw) as {
-        d: string;
-        g: string;
-      };
-      query = query.or(
-        `created_at.lt.${cursorDate},and(created_at.eq.${cursorDate},gmail_id.lt.${cursorGmailId})`,
-      );
-    }
-
-    // Filter by label if provided.
-    if (labelId && typeof labelId === "string") {
-      query = query.contains("label_ids", [labelId]);
-    }
-
-    const { data, error } = await query;
-
-    if (error) {
-      throw new ProviderError("GMAIL_LIST_FAILED", error.message, error);
-    }
-
-    const rows = (data ?? []) as DbMessageRow[];
-    const hasMore = rows.length > limit;
-    const page = hasMore ? rows.slice(0, limit) : rows;
-    const messages = page.map(rowToMessage);
-
-    const nextCursor = hasMore
-      ? Buffer.from(
-          JSON.stringify({
-            d: page[page.length - 1].created_at,
-            g: page[page.length - 1].gmail_id,
-          }),
-        ).toString("base64")
-      : null;
-
-    res.status(200).json({ messages, nextCursor });
-  } catch (err) {
-    handleError(res, err);
-  }
-}
-
-// ── POST /api/v1/messages ────────────────────────────────────────────────────
-
-async function handleSend(
-  req: VercelRequest,
-  res: VercelResponse,
-): Promise<void> {
-  let payload;
-  try {
-    payload = verifyJwt(req);
-  } catch (err) {
-    handleError(res, err);
-    return;
-  }
-
-  const body = req.body as Record<string, unknown>;
-  const { to, subject, body: msgBody, threadId } = body ?? {};
-
-  // Validate required fields.
-  if (!to || !subject || !msgBody) {
-    errorResponse(
-      res,
-      400,
-      "MISSING_FIELDS",
-      "Request body must include to, subject, and body",
-    );
-    return;
-  }
-
-  if (
-    typeof to !== "string" ||
-    typeof subject !== "string" ||
-    typeof msgBody !== "string"
-  ) {
-    errorResponse(
-      res,
-      400,
-      "MISSING_FIELDS",
-      "to, subject, and body must be strings",
-    );
-    return;
-  }
-
-  // Basic RFC 5321 email validation.
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
-    errorResponse(
-      res,
-      400,
-      "INVALID_RECIPIENT",
-      "to must be a valid email address",
-    );
-    return;
-  }
-
-  if (to.trim() === "" || subject.trim() === "" || msgBody.trim() === "") {
-    errorResponse(
-      res,
-      400,
-      "MISSING_FIELDS",
-      "to, subject, and body must not be empty strings",
-    );
-    return;
-  }
-
-  try {
-    const message = await sendMessage(payload.sub, {
-      to,
-      subject,
-      body: msgBody,
-      threadId: typeof threadId === "string" ? threadId : undefined,
-    });
-
-    res.status(201).json({ message });
-  } catch (err) {
-    handleError(res, err);
-  }
-}
-
-// ── Supabase ─────────────────────────────────────────────────────────────────
-
-function getSupabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new ProviderError(
-      "CONFIG_ERROR",
-      "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set",
-    );
-  }
-  return createClient(url, key);
 }

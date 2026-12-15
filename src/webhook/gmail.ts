@@ -1,26 +1,26 @@
-import { google } from "googleapis";
-import { loadOAuth2Client } from "../providers/gmail/auth";
-import { Message } from "../types/message";
-import { ProviderError } from "../types/provider";
-import { normalizeMessage, upsertMessages } from "../sync/normalize";
-import { getClient, updateHistoryId } from "../db";
+import { google } from 'googleapis';
+import { loadOAuth2Client } from '../providers/gmail/auth';
+import { Message } from '../types/message';
+import { ProviderError } from '../types/provider';
+import { normalizeMessage, upsertMessages } from '../sync/normalize';
+import { getClient, updateHistoryId } from '../db';
 
 // ── PubSub payload types ─────────────────────────────────────────────────────
 
 interface PubSubMessage {
-  data: string; // base64-encoded GmailNotification JSON
-  messageId: string;
+  data:        string;   // base64-encoded GmailNotification JSON
+  messageId:   string;
   publishTime: string;
 }
 
 export interface PubSubPayload {
-  message: PubSubMessage;
+  message:      PubSubMessage;
   subscription: string;
 }
 
 interface GmailNotification {
   emailAddress: string;
-  historyId: number; // arrives as a number in the JSON
+  historyId:    number;  // arrives as a number in the JSON
 }
 
 // ── Payload decoding ─────────────────────────────────────────────────────────
@@ -28,33 +28,27 @@ interface GmailNotification {
 function decodePubSubData(data: string): GmailNotification {
   let json: string;
   try {
-    json = Buffer.from(data, "base64").toString("utf8");
+    json = Buffer.from(data, 'base64').toString('utf8');
   } catch {
-    throw new ProviderError(
-      "WEBHOOK_DECODE_FAILED",
-      "Failed to base64-decode PubSub data field",
-    );
+    throw new ProviderError('WEBHOOK_DECODE_FAILED', 'Failed to base64-decode PubSub data field');
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch {
-    throw new ProviderError(
-      "WEBHOOK_DECODE_FAILED",
-      "PubSub data field is not valid JSON",
-    );
+    throw new ProviderError('WEBHOOK_DECODE_FAILED', 'PubSub data field is not valid JSON');
   }
 
   if (
-    typeof parsed !== "object" ||
+    typeof parsed !== 'object' ||
     parsed === null ||
-    typeof (parsed as Record<string, unknown>).emailAddress !== "string" ||
-    typeof (parsed as Record<string, unknown>).historyId !== "number"
+    typeof (parsed as Record<string, unknown>).emailAddress !== 'string' ||
+    typeof (parsed as Record<string, unknown>).historyId !== 'number'
   ) {
     throw new ProviderError(
-      "WEBHOOK_DECODE_FAILED",
-      "PubSub data missing required fields: emailAddress (string), historyId (number)",
+      'WEBHOOK_DECODE_FAILED',
+      'PubSub data missing required fields: emailAddress (string), historyId (number)',
     );
   }
 
@@ -67,9 +61,9 @@ async function getUserByEmail(
   email: string,
 ): Promise<{ id: string; history_id: string | null } | null> {
   const { data, error } = await getClient()
-    .from("users")
-    .select("id, history_id")
-    .eq("email", email)
+    .from('users')
+    .select('id, history_id')
+    .eq('email', email)
     .maybeSingle();
 
   if (error || !data) return null;
@@ -92,9 +86,9 @@ async function collectDeltaMessageIds(
 
   do {
     const { data } = await gmail.users.history.list({
-      userId: "me",
+      userId:         'me',
       startHistoryId,
-      historyTypes: ["messageAdded", "labelAdded", "labelRemoved"],
+      historyTypes:   ['messageAdded', 'labelAdded', 'labelRemoved'],
       ...(pageToken ? { pageToken } : {}),
     });
 
@@ -140,20 +134,18 @@ export async function processGmailNotification(
   if (!expectedToken || incomingToken !== expectedToken) {
     // Invalid token — log and return. Do not throw: the 200 is already sent
     // and retrying an unverifiable message is pointless.
-    console.error(
-      "[webhook:gmail] Rejected: invalid GOOGLE_PUBSUB_VERIFICATION_TOKEN",
-    );
+    console.error('[webhook:gmail] Rejected: invalid GOOGLE_PUBSUB_VERIFICATION_TOKEN');
     return;
   }
 
   // ── 2. Parse and validate the PubSub payload ──────────────────────────────
   if (
-    typeof rawBody !== "object" ||
+    typeof rawBody !== 'object' ||
     rawBody === null ||
-    !("message" in rawBody) ||
-    typeof (rawBody as Record<string, unknown>).message !== "object"
+    !('message' in rawBody) ||
+    typeof (rawBody as Record<string, unknown>).message !== 'object'
   ) {
-    console.error("[webhook:gmail] Rejected: malformed PubSub payload shape");
+    console.error('[webhook:gmail] Rejected: malformed PubSub payload shape');
     return;
   }
 
@@ -162,10 +154,7 @@ export async function processGmailNotification(
   try {
     notification = decodePubSubData(payload.message.data);
   } catch (err) {
-    console.error(
-      "[webhook:gmail] Rejected: failed to decode PubSub data",
-      err,
-    );
+    console.error('[webhook:gmail] Rejected: failed to decode PubSub data', err);
     return;
   }
   const { emailAddress, historyId } = notification;
@@ -183,28 +172,28 @@ export async function processGmailNotification(
   if (!user.history_id) {
     console.warn(
       `[webhook:gmail] No history_id stored for user ${user.id} — ` +
-        "initial sync has not completed; updating history_id and skipping delta.",
+      'initial sync has not completed; updating history_id and skipping delta.',
     );
     await updateHistoryId(user.id, newHistoryId);
     return;
   }
 
   // ── 5. Fetch history delta ─────────────────────────────────────────────────
-  const auth = await loadOAuth2Client(user.id);
-  const gmail = google.gmail({ version: "v1", auth });
+  const auth  = await loadOAuth2Client(user.id);
+  const gmail = google.gmail({ version: 'v1', auth });
 
   const messageIds = await collectDeltaMessageIds(gmail, user.history_id);
 
   // ── 6. Fetch, normalize, and upsert affected messages ────────────────────
   if (messageIds.size > 0) {
-    const batch: Array<Omit<Message, "id" | "createdAt" | "updatedAt">> = [];
+    const batch: Array<Omit<Message, 'id' | 'createdAt' | 'updatedAt'>> = [];
 
     for (const id of messageIds) {
       try {
         const { data: msg } = await gmail.users.messages.get({
-          userId: "me",
+          userId: 'me',
           id,
-          format: "FULL",
+          format: 'FULL',
         });
         batch.push(normalizeMessage(msg, user.id));
       } catch (err) {

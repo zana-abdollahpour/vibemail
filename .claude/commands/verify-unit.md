@@ -8,13 +8,11 @@ If no unit number was provided, ask the user which unit they are on before proce
 ## Check 1 — TypeScript
 
 Run:
-
 ```
 npx tsc --noEmit
 ```
 
 Report:
-
 - PASS if the command exits 0 with no output.
 - FAIL and list every type error verbatim if it exits non-zero.
 
@@ -23,13 +21,11 @@ Report:
 ## Check 2 — Test suite
 
 Run:
-
 ```
 npm test
 ```
 
 Report:
-
 - The total number of passing tests.
 - The total number of failing tests.
 - For each failing test: the test name and the full failure message.
@@ -41,7 +37,6 @@ Report:
 ## Check 3 — Modified files
 
 Run:
-
 ```
 git diff --name-only
 git diff --name-only --cached
@@ -59,13 +54,11 @@ Then cross-reference against `build_sequence.md` for the current unit to determi
 ## Final verdict
 
 If all three checks are PASS:
-
 > ✅ Unit [N] verified — TypeScript clean, tests green, no unexpected modifications.
 
 If any check is FAIL:
-
 > ❌ Unit [N] failed.
->
+> 
 > Then list each failure with its check number and specific details.
 
 Do not suggest fixes. Do not modify any file. Report only.
